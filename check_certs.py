@@ -6,6 +6,9 @@ import re
 # Config file with list of site
 CONFIG_FILE = "sites.txt"
 
+# Implement Treshold Warning
+TRESHOLD_DAYS = 70
+
 # create an ssl socket instance and retrieve the certificate
 def get_cert_expiry(domain, port=443):
     try:
@@ -15,6 +18,9 @@ def get_cert_expiry(domain, port=443):
                 cert = ssock.getpeercert()
                 expiry_str = cert.get('notAfter')
                 if expiry_str:
+                    # this is to handle the single digit nums by using regular expression
+                    expiry_str = re.sub(r'([A-Za-z]{3})\s+(\d{1})\s', r'\1  \2 ', expiry_str)
+                    # setting asn.1 format for the expiry date
                     expiry = datetime.datetime.strptime(expiry_str, '%b %d %H:%M:%S %Y %Z')
                     return expiry
     except Exception as e:
@@ -37,6 +43,12 @@ for domain in domains:
         print(f"Expiry date for {domain}: {expiry}")
         days_left = (expiry - datetime.datetime.now()).days
         print(f"Days until expiry: {days_left}")
+
+        # implementation of the threshold
+        if days_left < TRESHOLD_DAYS:
+            print(f"WARNING: The certificate for {domain} expires in less than {TRESHOLD_DAYS} days!")
     else:
         print(f"Failed to retrieve expiry for {domain}")
     print("****************")
+
+
